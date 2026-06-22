@@ -1,0 +1,6 @@
+{
+  "name": "Notice and Consent 隐私合规审查游戏",
+  "description": "用于 Privacy Champion Event 的 'Notice and Consent' 主题网页互动培训游戏，玩家需要在福利小程序上线前审查并修复隐私声明的合规瑕疵。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
