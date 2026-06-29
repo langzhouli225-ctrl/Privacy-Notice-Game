@@ -8,8 +8,8 @@ export const chaptersList: Chapter[] = [
     correctIsOnline: 'no',
     reasons: [
       { id: 'A', text: '因为该问卷的目的是向员工提供福利，因此无需告知收集哪些个人信息', isCorrect: false },
-      { id: 'B', text: '家族病史为敏感个人信息，但注册页未提供敏感个人信息单独同意', isCorrect: true },
-      { id: 'C', text: '健康问卷收集健康信息属于常规操作，无需特别说明', isCorrect: false }
+      { id: 'B', text: '家族病史为敏感个人信息，需要告知处理敏感个人信息的必要性以及对个人权益的影响', isCorrect: true },
+      { id: 'C', text: '该问卷收集信息属于人力资源管理所必须的，因此无需特别说明', isCorrect: false }
     ],
     body: '我们主要收集您的以下个人信息：\n\n• **基本信息**：姓名、电子邮箱地址、电话号码、收货地址。\n• **教育工作信息**：职位。\n• **健康生理信息**：身高、体重、**家族病史**、生活方式。'
   },
@@ -19,9 +19,9 @@ export const chaptersList: Chapter[] = [
     correctDropZone: 'section_b',
     correctIsOnline: 'no',
     reasons: [
-      { id: 'A', text: '只要用户填写问卷，就无需说明处理个人信息的具体用途', isCorrect: false },
+      { id: 'A', text: '用户填写问卷即可视同为同意赛诺菲随意使用其个人信息，无需说明处理目的', isCorrect: false },
       { id: 'B', text: '处理目的数量过多，应当合并为一个统一目的', isCorrect: false },
-      { id: 'C', text: '未写明各个处理目的所需收集的对应个人信息字段', isCorrect: true }
+      { id: 'C', text: '未说明各处理目的所需的个人信息字段，以满足最小必要原则', isCorrect: true }
     ],
     body: '赛诺菲承诺仅出于以下明确、清晰、合法的目的对您的个人信息进行处理：\n\n• 用于接收问卷邀请\n• 用于开展健康评估\n• 用于在评估结束后寄送礼品'
   },
@@ -44,10 +44,10 @@ export const chaptersList: Chapter[] = [
     correctIsOnline: 'no',
     reasons: [
       { id: 'A', text: '未写明跨境传输涉及的具体个人信息类型和字段', isCorrect: true },
-      { id: 'B', text: '注册页未提供个人信息跨境传输单独同意', isCorrect: true },
+      { id: 'B', text: '没有提供境外接受方的名称和行使个人信息权利相关的联系方式', isCorrect: true },
       { id: 'C', text: '只要发生跨境传输，就必须删除全部问卷数据', isCorrect: false }
     ],
-    body: '赛诺菲是一家跨国组织，在全球许多国家设有分支机构、合作伙伴和分包商。因此，赛诺菲可能需要（通过访问、可视化、存储等方式）将您的个人信息传输到其他司法管辖区，包括传输至中国境外。如果赛诺菲需要对个人信息进行国际传输，我们将采取适当措施保护您的个人信息，以符合适用法律法规的要求。\n对于集团内部的个人信息传输，赛诺菲已遵照适用法律法规的要求采取一系列措施，包括但不限于建立集团实体之间的数据转移内部协议。\n请您知悉，由于 SurveyTech 平台位于境外，为了运行问卷并进行分析，我们可能将您的信息传输至境外接收方。为实现上述处理目的，境外接收方将访问、存储或使用您的个人信息，并采取多种安全技术手段保护您的个人信息。\n\n**境外接收方名称及其联系方式**：\n境外接收方：赛诺菲温思罗普工业公司 Sanofi Winthrop Industrie\n地址：82 Av Raspail - 94250 Gentilly\n邮箱：privacy-office-GLOBAL2@sanofi.com\n如果您希望向境外接收方行使您的个人信息相关权利，可以通过上述联系方式，与境外接收方联系。'
+    body: '赛诺菲是一家跨国组织，在全球许多国家设有分支机构、合作伙伴和分包商。因此，赛诺菲可能需要（通过访问、可视化、存储等方式）将您的个人信息传输到其他司法管辖区，包括传输至中国境外。如果赛诺菲需要对个人信息进行国际传输，我们将采取适当措施保护您的个人信息，以符合适用法律法规的要求。\n\n对于集团内部的个人信息传输，赛诺菲已遵照适用法律法规的要求采取一系列措施，包括但不限于建立集团实体之间的数据转移内部协议。\n\n请您知悉，为了运行问卷并进行分析，我们可能将您的信息传输至境外接收方。为实现上述处理目的，境外接收方将访问、存储或使用您的个人信息，并采取多种安全技术手段保护您的个人信息。'
   },
   {
     id: 'security_protection',
@@ -55,9 +55,9 @@ export const chaptersList: Chapter[] = [
     correctDropZone: 'missing_zone',
     correctIsOnline: 'no',
     reasons: [
-      { id: 'A', text: '缺少安全措施说明，如加密技术、访问权限控制、员工保密义务等', isCorrect: true },
-      { id: 'B', text: '缺少个人信息分类管理的具体等级标准', isCorrect: false },
-      { id: 'C', text: '缺少安全事件应对机制说明，如应急预案、事件通知、监管上报等', isCorrect: true }
+      { id: 'A', text: '缺少安全措施说明，如加密技术、访问权限控制、员工保密义务等', isCorrect: false },
+      { id: 'B', text: '未列出赛诺菲内部的制度名称', isCorrect: false },
+      { id: 'C', text: '缺少安全事件应对机制说明，如应急预案、事件通知、监管上报等', isCorrect: false }
     ],
     body: '' // This chapter is completely missing in the source privacy policy document!
   },
@@ -71,7 +71,7 @@ export const chaptersList: Chapter[] = [
       { id: 'B', text: '员工回答将无限期保留且不会被删除，违反存储期限最小化原则', isCorrect: true },
       { id: 'C', text: '未说明不同类型个人信息的差异化存储期限', isCorrect: false }
     ],
-    body: '在平台中，受访者和管理者将有过往 5 年信息的访问权，以便回顾过去的反馈并跟踪发展情况。\n\n**员工的回答将在赛诺菲和SurveyTech平台上永久保存。数据将无限期保留，不会被删除。**'
+    body: '在平台中，受访者和管理者将有过往 5 年信息的访问权，以便回顾过去的反馈并跟踪发展情况。\n\n员工的回答将在赛诺菲和SurveyTech平台上永久保存。数据将无限期保留，不会被删除。'
   },
   {
     id: 'rights',
@@ -93,7 +93,7 @@ export const chaptersList: Chapter[] = [
     reasons: [
       { id: 'A', text: '提供监管投诉渠道会增加公司的合规风险', isCorrect: false },
       { id: 'B', text: '联系方式单一，缺少电话、传真或邮寄地址等备选渠道', isCorrect: false },
-      { id: 'C', text: '联系邮箱使用个人Gmail账户，而非公司官方邮箱地址', isCorrect: true }
+      { id: 'C', text: '联系邮箱使用个人Gmail账户，而非公司隐私合规办公室的官方公邮', isCorrect: true }
     ],
     body: '如您对本声明的内容有任何疑问、意见或建议，请通过以下方式与我们联系：\n\n电子邮箱：**zhang.san@gmail.com**\n\n一般情况下，我们将在验证您的身份后的十五日内予以回复。如果您对我们的回复不满意，特别是我们对个人信息的收集和处理损害了您的合法权益，您还可以向网信、公安等监管部门进行举报或投诉。\n\n最后更新：2026 年 6 月'
   }

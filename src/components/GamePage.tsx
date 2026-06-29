@@ -34,22 +34,40 @@ export function calculateIdentificationScore(placements: Record<ChapterId, DropZ
   return Number(score.toFixed(4));
 }
 
-export function calculateQualityScore(qualityJudgements: Record<ChapterId, 'yes' | 'no' | ''>): number {
+export function calculateQualityScore(
+  qualityJudgements: Record<ChapterId, 'yes' | 'no' | ''>,
+  placements: Record<ChapterId, DropZoneId | ''>,
+  registerJudgement: 'yes' | 'no' | ''
+): number {
   let score = 0;
-  const weight = 3.75; // 8 * 3.75 = 30
+  const weight = 3.75; // 8 items in total, each 3.75 points
+  
+  // 1. Chapters (excluding 'security_protection')
   chaptersList.forEach(ch => {
+    if (ch.id === 'security_protection') return;
     if (qualityJudgements[ch.id] === ch.correctIsOnline) {
       score += weight;
     }
   });
+
+  // 2. Registration Page (Correct is 'no')
+  if (registerJudgement === 'no') {
+    score += weight;
+  }
+
   return Number(score.toFixed(4));
 }
 
-export function calculateReasoningScore(reasonSelections: Record<ChapterId, string[]>): number {
+export function calculateReasoningScore(
+  reasonSelections: Record<ChapterId, string[]>,
+  placements: Record<ChapterId, DropZoneId | ''>,
+  registerReasonSelections: string[]
+): number {
   let totalScore = 0;
-  const weight = 40 / 6; // 6 elements with 'no' correct state: 6 * 6.6667 = 40
+  const weight = 40 / 6; // 6 items in total, each 6.6667 points
 
-  const noChapters = chaptersList.filter(ch => ch.correctIsOnline === 'no');
+  // 1. Target Chapters with 'no' (excluding 'security_protection')
+  const noChapters = chaptersList.filter(ch => ch.correctIsOnline === 'no' && ch.id !== 'security_protection');
 
   noChapters.forEach(ch => {
     const selected = reasonSelections[ch.id] || [];
@@ -59,24 +77,52 @@ export function calculateReasoningScore(reasonSelections: Record<ChapterId, stri
     const correct_total = correctIds.length;
     const wrong_total = wrongIds.length;
 
-    if (correct_total === 0) return; // safety, should not happen
+    if (correct_total === 0) return; // safety
 
-    let correct_selected = 0;
-    let wrong_selected = 0;
-
-    selected.forEach(sid => {
-      if (correctIds.includes(sid)) {
-        correct_selected++;
-      } else if (wrongIds.includes(sid)) {
-        wrong_selected++;
+    if (correct_total === 1) {
+      // Single choice
+      const isCorrectSelected = selected.includes(correctIds[0]);
+      const hasWrongSelected = selected.some(sid => wrongIds.includes(sid));
+      if (isCorrectSelected && !hasWrongSelected) {
+        totalScore += weight;
       }
-    });
+    } else {
+      // Multi-choice
+      let correct_selected = 0;
+      let wrong_selected = 0;
 
-    // Score formula: max(0, correct_selected / correct_total - 0.5 * wrong_selected / wrong_total) * element_weight
-    const wrongPenalty = wrong_total > 0 ? (0.5 * wrong_selected / wrong_total) : 0;
-    const itemScore = Math.max(0, (correct_selected / correct_total) - wrongPenalty) * weight;
-    totalScore += itemScore;
+      selected.forEach(sid => {
+        if (correctIds.includes(sid)) {
+          correct_selected++;
+        } else if (wrongIds.includes(sid)) {
+          wrong_selected++;
+        }
+      });
+
+      const wrongPenalty = wrong_total > 0 ? (0.5 * wrong_selected / wrong_total) : 0;
+      const itemScore = Math.max(0, (correct_selected / correct_total) - wrongPenalty) * weight;
+      totalScore += itemScore;
+    }
   });
+
+  // 2. Registration Page (Correct: A, B. Incorrect: C) -> Multi-choice
+  const correctIds = ['A', 'B'];
+  const wrongIds = ['C'];
+
+  let correct_selected = 0;
+  let wrong_selected = 0;
+
+  registerReasonSelections.forEach(sid => {
+    if (correctIds.includes(sid)) {
+      correct_selected++;
+    } else if (wrongIds.includes(sid)) {
+      wrong_selected++;
+    }
+  });
+
+  const wrongPenalty = 0.5 * wrong_selected / 1.0; // wrong_total is 1 ('C')
+  const itemScore = Math.max(0, (correct_selected / 2.0) - wrongPenalty) * weight;
+  totalScore += itemScore;
 
   return Number(totalScore.toFixed(4));
 }
@@ -84,17 +130,19 @@ export function calculateReasoningScore(reasonSelections: Record<ChapterId, stri
 export function calculateFinalScore(
   placements: Record<ChapterId, DropZoneId | ''>,
   qualityJudgements: Record<ChapterId, 'yes' | 'no' | ''>,
-  reasonSelections: Record<ChapterId, string[]>
+  reasonSelections: Record<ChapterId, string[]>,
+  registerJudgement: 'yes' | 'no' | '',
+  registerReasonSelections: string[]
 ): { final: number; identification: number; quality: number; reasoning: number } {
   const identification = calculateIdentificationScore(placements);
-  const quality = calculateQualityScore(qualityJudgements);
-  const reasoning = calculateReasoningScore(reasonSelections);
+  const quality = calculateQualityScore(qualityJudgements, placements, registerJudgement);
+  const reasoning = calculateReasoningScore(reasonSelections, placements, registerReasonSelections);
   const final = Math.min(100, Number((identification + quality + reasoning).toFixed(1)));
   return {
     final,
-    identification: Number(identification.toFixed(2)),
-    quality: Number(quality.toFixed(2)),
-    reasoning: Number(reasoning.toFixed(2))
+    identification: Number(identification.toFixed(1)),
+    quality: Number(quality.toFixed(1)),
+    reasoning: Number(reasoning.toFixed(1))
   };
 }
 
@@ -135,6 +183,10 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
     rights: '',
     contact: ''
   });
+
+  const [registerJudgement, setRegisterJudgement] = useState<'yes' | 'no' | ''>('');
+  const [registerReasonSelections, setRegisterReasonSelections] = useState<string[]>([]);
+  const [registerAudited, setRegisterAudited] = useState<boolean>(false);
 
   const [qualityJudgements, setQualityJudgements] = useState<Record<ChapterId, 'yes' | 'no' | ''>>({
     collection: '',
@@ -185,6 +237,19 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
     }, 1000);
     return () => clearInterval(timer);
   }, [showIntroduction]);
+
+  // Prevent browser default behavior of opening a new tab on drop outside dropzones
+  useEffect(() => {
+    const preventDefault = (e: DragEvent) => {
+      e.preventDefault();
+    };
+    document.addEventListener('dragover', preventDefault);
+    document.addEventListener('drop', preventDefault);
+    return () => {
+      document.removeEventListener('dragover', preventDefault);
+      document.removeEventListener('drop', preventDefault);
+    };
+  }, []);
 
   // Progress helpers
   const totalChapters = chaptersList.length;
@@ -241,6 +306,20 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
     if (previousOccupant) {
       setCompletedElements(prev => prev.filter(id => id !== previousOccupant));
     }
+
+    // Auto complete security_protection ONLY when placed in 'missing_zone'
+    if (chapterId === 'security_protection') {
+      if (zoneId === 'missing_zone') {
+        setCompletedElements(prev => {
+          if (!prev.includes('security_protection')) {
+            return [...prev, 'security_protection'];
+          }
+          return prev;
+        });
+      } else {
+        setCompletedElements(prev => prev.filter(id => id !== 'security_protection'));
+      }
+    }
   };
 
   const removePlacement = (chapterId: ChapterId) => {
@@ -289,7 +368,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
   const handleReasonToggle = (chapterId: ChapterId, reasonId: string) => {
     const ch = chaptersList.find(c => c.id === chapterId);
     if (!ch) return;
-    const isMultiSelect = ch.reasons.filter(r => r.isCorrect).length > 1;
+    const isMultiSelect = ch.id !== 'security_protection' && ch.reasons.filter(r => r.isCorrect).length > 1;
 
     setReasonSelections(prev => {
       const current = prev[chapterId] || [];
@@ -340,16 +419,26 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
         missingPlacements.push(ch.title);
       }
 
-      // 2. Judgements check
-      if (!completedElements.includes(ch.id)) {
-        missingJudgements.push(ch.title);
-      }
+      // 2. Judgements and Reasons check (exclude security_protection)
+      if (ch.id !== 'security_protection') {
+        if (!completedElements.includes(ch.id)) {
+          missingJudgements.push(ch.title);
+        }
 
-      // 3. Reasons check - if answered "no, modification is needed" but have no reasons selected
-      if (state.qualityJudgements[ch.id] === 'no' && (!state.reasonSelections[ch.id] || state.reasonSelections[ch.id].length === 0)) {
-        missingReasons.push(ch.title);
+        // 3. Reasons check - if answered "no, modification is needed" but have no reasons selected
+        if (state.qualityJudgements[ch.id] === 'no' && (!state.reasonSelections[ch.id] || state.reasonSelections[ch.id].length === 0)) {
+          missingReasons.push(ch.title);
+        }
       }
     });
+
+    // Check registration page audit
+    if (!registerAudited) {
+      missingJudgements.push('小程序注册页合规审查');
+    }
+    if (registerJudgement === 'no' && registerReasonSelections.length === 0) {
+      missingReasons.push('小程序注册页合规审查 (未选择缺陷/优化原因)');
+    }
 
     return {
       missingPlacements,
@@ -374,8 +463,17 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
 
   const handleFinalConfirmSubmit = () => {
     setShowConfirmSubmit(false);
-    const scoreState = calculateFinalScore(placements, qualityJudgements, reasonSelections);
-    onGameSubmit(scoreState, placements, qualityJudgements, reasonSelections, seconds);
+    const scoreState = calculateFinalScore(
+      placements,
+      qualityJudgements,
+      reasonSelections,
+      registerJudgement,
+      registerReasonSelections
+    );
+    // Package registration audit responses into qualityJudgements and reasonSelections to pass downstream seamlessly
+    const extendedQualityJudgements = { ...qualityJudgements, register_page: registerJudgement };
+    const extendedReasonSelections = { ...reasonSelections, register_page: registerReasonSelections };
+    onGameSubmit(scoreState, placements, extendedQualityJudgements, extendedReasonSelections, seconds);
   };
 
   // Help format seconds: Xm Ys
@@ -419,14 +517,17 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                 </p>
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2 text-xs">
                   <p className="font-semibold text-slate-800">
-                    🔍 您的审查任务指标：
+                    🔍 您的审查任务：
                   </p>
                   <ol className="list-decimal list-inside space-y-1.5 text-slate-600">
                     <li>
-                      <span className="font-semibold">恢复隐私声明结构</span>：将右侧8个章节卡片根据其正文段落，拖拽到中间的隐私声明对应占位中，如果段落缺失，请拖至专门的「缺失的关键章节」区域。
+                      <span className="font-semibold">恢复隐私声明结构</span>：将右侧8个写有章节名称的卡片根据其正文段落，拖拽到中间的隐私声明对应占位中，如果段落缺失，请拖至专门的「缺失的关键章节」区域。
                     </li>
                     <li>
-                      <span className="font-semibold">识别声明和注册页中的缺陷</span>：选中章节后，在右下角缺陷审查面板判断该章节正文以及注册页是否符合 <strong>Notice & Consent (告知同意)</strong> 合规要求。如果需要修改，请选择正确的合规痛点原由。
+                      <span className="font-semibold">识别声明中的缺陷/优化项</span>：选中章节后，在右下角缺陷审查/优化面板判断该章节正文是否符合 <strong>Notice & Consent (告知同意)</strong> 合规要求。如果需要修改，请选择需要修改/优化的原因。
+                    </li>
+                    <li>
+                      <span className="font-semibold">识别注册页中的缺陷/优化项</span>：选中章节后，在左下角审查面板判断该注册页是否符合 <strong>Notice & Consent (告知同意)</strong> 合规要求。如果需要修改，请选择需要修改/优化的原因。
                     </li>
                   </ol>
                 </div>
@@ -492,7 +593,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                   {validationErrors.missingJudgements.length > 0 && (
                     <div className="p-3.5 bg-amber-50 border border-amber-150 rounded-xl">
                       <span className="font-semibold text-amber-700 block mb-1">
-                        ⚖️ 请在「缺陷审查面板」完成上线判断（并点击保存判断）：
+                        ⚖️ 请在「缺陷审查/优化面板」或左侧「小程序注册页」完成上线判断（并点击保存判断）：
                       </span>
                       <p className="text-xs text-slate-550">
                         {validationErrors.missingJudgements.join('、 ')}
@@ -503,7 +604,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                   {validationErrors.missingReasons.length > 0 && (
                     <div className="p-3.5 bg-orange-50 border border-orange-150 rounded-xl">
                       <span className="font-semibold text-orange-600 block mb-1">
-                        ⚠️ 请在「缺陷审查面板」选择修改原因（因为您将其标记为不可直接上线）：
+                        ⚠️ 请在「缺陷审查/优化面板」或左侧「小程序注册页」选择修改原因：
                       </span>
                       <p className="text-xs text-slate-600 font-medium">
                         {validationErrors.missingReasons.join('、 ')}
@@ -679,13 +780,13 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
       <main className="max-w-7xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 w-full flex-1">
         
         {/* COLUMN 1: LEFT SIDE Mini App Register Preview (3/12 width) */}
-        <div className="lg:col-span-3 flex flex-col space-y-4 lg:h-[580px]">
+        <div className="lg:col-span-3 flex flex-col space-y-4">
           <div className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center space-x-1.5 border-l-2 border-indigo-500 pl-2">
             <span>对象预览：小程序注册页</span>
           </div>
 
           {/* Smartphone mockup */}
-          <div className="w-full bg-white rounded-3xl border-4 border-slate-200 p-2.5 shadow-xl relative overflow-hidden flex flex-col flex-1">
+          <div className="w-full bg-white rounded-3xl border-4 border-slate-200 p-2.5 shadow-xl relative overflow-hidden flex flex-col h-[460px]">
             {/* Phone speaker & camera notch */}
             <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-slate-100 rounded-b-2xl flex items-center justify-center space-x-1.5 z-20 border-b border-x border-slate-200">
               <div className="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
@@ -703,30 +804,29 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
             </div>
 
             {/* Mini-app internal screen */}
-            <div className="bg-slate-50 flex-1 rounded-2xl p-4 overflow-y-auto relative text-slate-800 border border-slate-100 flex flex-col justify-between shadow-inner">
-              
+            <div className="bg-slate-50 flex-1 rounded-2xl p-3 md:p-3.5 relative text-slate-800 border border-slate-100 flex flex-col justify-between shadow-inner overflow-hidden">
               {/* Header inside screen */}
               <div>
-                <div className="text-center mt-3">
-                  <div className="w-7 h-7 mx-auto bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-[9px] flex items-center justify-center rounded-md tracking-wider shadow-sm">
+                <div className="text-center mt-1">
+                  <div className="w-6 h-6 mx-auto bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-[9px] flex items-center justify-center rounded-md tracking-wider shadow-sm">
                     S
                   </div>
-                  <h4 className="text-xs font-bold text-slate-800 mt-1.5 font-sans">My Wellbeing</h4>
+                  <h4 className="text-[11px] font-bold text-slate-800 mt-1 font-sans">My Wellbeing</h4>
                 </div>
 
                 {/* Health & Survey Visual Placeholder */}
-                <div className="mt-3.5 bg-gradient-to-br from-indigo-50/80 to-purple-50/80 border border-indigo-100 rounded-xl p-3 flex flex-col items-center justify-center text-center relative overflow-hidden shadow-sm h-48">
+                <div className="mt-2 bg-gradient-to-br from-indigo-50/80 to-purple-50/80 border border-indigo-100 rounded-xl p-2 flex flex-col items-center justify-center text-center relative overflow-hidden shadow-sm h-28">
                   {/* Subtle ambient graphics */}
                   <div className="absolute -right-3 -top-3 w-10 h-10 rounded-full bg-indigo-200/20" />
                   <div className="absolute -left-4 -bottom-4 w-12 h-12 rounded-full bg-purple-200/20" />
                   
                   {/* Health self-assessment & support planning icon/graphic */}
-                  <div className="relative z-10 p-2.5 bg-white rounded-full shadow-sm border border-indigo-50 text-[#7A00E6] mb-3 flex items-center justify-center">
+                  <div className="relative z-10 p-1.5 bg-white rounded-full shadow-sm border border-indigo-50 text-[#7A00E6] mb-1.5 flex items-center justify-center">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 512 512"
                       fill="none"
-                      className="w-15 h-15 animate-pulse"
+                      className="w-8 h-8 animate-pulse"
                       aria-hidden="true"
                     >
                       <rect x="36" y="36" width="440" height="440" rx="96" fill="currentColor" opacity="0.08" />
@@ -825,18 +925,18 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                       />
                     </svg>
                   </div>
-                  <span className="text-[10px] font-bold text-slate-700 relative z-10 leading-tight text-center">
+                  <span className="text-[9px] font-bold text-slate-700 relative z-10 leading-tight text-center">
                     员工健康自评与支持规划平台
                   </span>
                 </div>
 
                 {/* Form fields */}
-                <div className="mt-3.5 space-y-3">
+                <div className="mt-2 space-y-1">
                   <div>
-                    <label className="block text-[10px] text-slate-500 font-semibold uppercase mb-1">
+                    <label className="block text-[9px] text-slate-500 font-semibold uppercase mb-0.5">
                       您的姓名
                     </label>
-                    <div className="bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-800">
+                    <div className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-800">
                       {userName || '审查员选手'}
                     </div>
                   </div>
@@ -844,26 +944,166 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
               </div>
 
               {/* Checkboxes Area */}
-              <div className="mt-6 pt-3 border-t border-slate-200 space-y-2.5">
-                <div className="flex items-start space-x-2 p-1.5 rounded bg-slate-100">
+              <div className="mt-3 pt-2 border-t border-slate-200 space-y-2">
+                <div className="flex items-start space-x-1.5 p-1 rounded bg-slate-100">
                   <input 
                     type="checkbox" 
                     checked 
                     disabled 
-                    className="mt-0.5 rounded text-indigo-600 bg-white border-slate-300 pointer-events-none scale-90"
+                    className="mt-0.5 rounded text-indigo-600 bg-white border-slate-300 pointer-events-none scale-75"
                   />
-                  <span className="text-[9px] text-slate-600 leading-normal font-medium">
+                  <span className="text-[8.5px] text-slate-600 leading-snug font-medium">
                     我已阅读和理解《My Wellbeing 隐私声明》，并同意按照告知的内容处理我的个人信息。
                   </span>
                 </div>
 
                 <button 
-                  disabled 
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs py-2 rounded-lg font-medium cursor-not-allowed text-center uppercase"
+                  onClick={() => {
+                    const el = document.getElementById('register-audit-panel');
+                    if (el) {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] py-1.5 rounded-lg font-semibold text-center uppercase tracking-wider transition-all cursor-pointer shadow-sm"
                 >
-                  注册
+                  {registerAudited ? '✓ 审查完成' : '审查'}
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* Dedicated Register Audit Panel underneath the Smartphone preview */}
+          <div id="register-audit-panel" className="w-full bg-white rounded-2xl border border-slate-200 p-4 shadow-md flex flex-col space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                <span>⚖️ 注册页合规审查</span>
+              </span>
+              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                registerAudited 
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              }`}>
+                {registerAudited ? '✓ 审查完成' : '● 审查中'}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-slate-500 leading-normal">
+              判断上方小程序注册页是否符合 <strong>Notice & Consent</strong> 合规要求：
+            </p>
+
+            {/* Q1: Can go online? */}
+            <div className="space-y-1.5">
+              <label className="block text-[10px] text-slate-500 font-bold uppercase">
+                是否可以直接上线？
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  id="register-q1-yes"
+                  onClick={() => {
+                    setRegisterJudgement('yes');
+                    setRegisterAudited(false);
+                    setRegisterReasonSelections([]); // Clear reason selections if Yes
+                  }}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer text-center ${
+                    registerJudgement === 'yes'
+                      ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold'
+                      : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  是，可以直接上线
+                </button>
+                <button
+                  id="register-q1-no"
+                  onClick={() => {
+                    setRegisterJudgement('no');
+                    setRegisterAudited(false);
+                  }}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer text-center ${
+                    registerJudgement === 'no'
+                      ? 'bg-red-50 border-red-400 text-red-800 font-bold'
+                      : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  否，需要修改
+                </button>
+              </div>
+            </div>
+
+            {/* Q2: Multi-select Reasons */}
+            {registerJudgement === 'no' && (
+              <div className="space-y-1.5 pt-2 border-t border-slate-100 max-h-[190px] overflow-y-auto scrollbar-thin">
+                <label className="block text-[10px] text-slate-500 font-bold uppercase">
+                  选择需要修改的原因（多选）：
+                </label>
+                <div className="space-y-1.5">
+                  {[
+                    { id: 'A', text: 'A. 家族病史为敏感个人信息，但注册页未提供敏感个人信息的单独同意' },
+                    { id: 'B', text: 'B. 该小程序的数据会跨境传输，但注册页未提供个人信息跨境传输的单独同意' },
+                    { id: 'C', text: 'C. 该小程序用于健康评估，但注册页未提供健康数据处理的单独同意' }
+                  ].map(opt => {
+                    const isSelected = registerReasonSelections.includes(opt.id);
+                    return (
+                      <div
+                        key={opt.id}
+                        id={`register-reason-${opt.id}`}
+                        onClick={() => {
+                          setRegisterAudited(false);
+                          setRegisterReasonSelections(prev => 
+                            prev.includes(opt.id) 
+                              ? prev.filter(x => x !== opt.id) 
+                              : [...prev, opt.id]
+                          );
+                        }}
+                        className={`p-2 rounded-lg border cursor-pointer select-none transition-all flex items-start space-x-1.5 ${
+                          isSelected
+                            ? 'bg-indigo-50 border-indigo-500 text-indigo-950 font-medium'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded mt-0.5 border flex items-center justify-center text-[8px] font-mono leading-none flex-shrink-0 ${
+                          isSelected 
+                            ? 'bg-indigo-600 border-indigo-500 text-white' 
+                            : 'border-slate-300 text-slate-400'
+                        }`}>
+                          {opt.id}
+                        </span>
+                        <span className="text-[10px] leading-tight text-slate-700 font-medium">
+                          {opt.text}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Save button */}
+            <div className="pt-2 border-t border-slate-150">
+              <button
+                id="register-save-btn"
+                onClick={() => {
+                  if (!registerJudgement) {
+                    alert('请先选择是否可以直接上线。');
+                    return;
+                  }
+                  if (registerJudgement === 'no' && registerReasonSelections.length === 0) {
+                    alert('请选择至少一个需要修改的原因。');
+                    return;
+                  }
+                  setRegisterAudited(true);
+                }}
+                disabled={!registerJudgement || (registerJudgement === 'no' && registerReasonSelections.length === 0)}
+                className={`w-full py-2 rounded-lg text-xs font-semibold flex items-center justify-center space-x-1 transition-all ${
+                  registerAudited
+                    ? 'bg-emerald-600 text-white border border-emerald-550'
+                    : registerJudgement && (registerJudgement === 'yes' || registerReasonSelections.length > 0)
+                      ? 'bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 shadow-sm cursor-pointer'
+                      : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-100'
+                }`}
+              >
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{registerAudited ? '✓ 已保存审查结果' : '确认并保存'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -884,7 +1124,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
 
             {/* Intro paragraph (no drop zone) */}
             <p className="text-xs text-slate-600 leading-relaxed font-sans pl-1">
-              本隐私声明旨在向您提供明确的信息，说明有关赛诺菲及其服务提供商 <strong>SURVEYTECH</strong> 将如何处理您的个人信息，用于开展下文所述的“My Wellbeing”问卷调研（以下简称“问卷”）。
+              My Wellbeing 是一个员工福利项目，用于为员工提供健康方面的自我评估，并根据评估结果设计健康支持计划并向员工提供支持。本隐私声明旨在向您提供明确的信息，说明有关赛诺菲及其服务提供商 <strong>SURVEYTECH</strong> 将如何处理您的个人信息，用于开展下文所述的“My Wellbeing”问卷调研（以下简称“问卷”）。
             </p>
 
             {/* Section A-G Loops with DropZones */}
@@ -918,7 +1158,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}>
-                        {completedElements.includes(attachedChapter.id) ? '已完成判断' : '待操作判断'}
+                        {completedElements.includes(attachedChapter.id) ? '✓ 审查完成' : '● 待操作'}
                       </span>
                     )}
                   </div>
@@ -994,6 +1234,9 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                 </div>
               );
             })}
+            
+            {/* Blank space to allow scrolling far down for easy drag-and-drop */}
+            <div className="h-60" />
           </div>
         </div>
 
@@ -1056,7 +1299,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}>
-                        {completedElements.includes(attachedCh.id) ? '已完成判断' : '待操作'}
+                        {completedElements.includes(attachedCh.id) ? '✓ 审查完成' : '● 待操作'}
                       </span>
                     ) : null;
                   })()}
@@ -1136,7 +1379,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
           {/* BOTTOM PIECE: Risk Line / Audit panel (风险线索面板) */}
           <div className="flex flex-col space-y-3 flex-1">
             <div className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center space-x-1.5 border-l-2 border-indigo-500 pl-2">
-              <span>缺陷审查面板</span>
+              <span>缺陷审查/优化面板</span>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl flex flex-col justify-between flex-1 min-h-[300px] overflow-y-auto relative scrollbar-thin">
@@ -1145,6 +1388,35 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                   const ch = chaptersList.find(c => c.id === activeElement)!;
                   const placedZone = placements[ch.id];
                   const statusIsCompleted = completedElements.includes(ch.id);
+
+                  if (ch.id === 'security_protection' && placedZone === 'missing_zone') {
+                    return (
+                      <div className="space-y-4 flex flex-col justify-between h-full">
+                        <div className="space-y-4">
+                          {/* Selected Chapter Header info */}
+                          <div className="flex justify-between items-start border-b border-slate-200 pb-3">
+                            <div>
+                              <span className="text-[9px] font-mono uppercase bg-purple-50 text-purple-700 px-2 py-0.5 rounded mr-2 border border-purple-100">
+                                缺失位置
+                              </span>
+                              <h4 className="text-xs font-bold text-slate-800 mt-1 uppercase tracking-wider">
+                                {ch.title}
+                              </h4>
+                            </div>
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              ✓ 审查完成
+                            </span>
+                          </div>
+                          
+                          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 leading-relaxed text-center py-8">
+                            <CheckCircle className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                            <p className="font-semibold text-slate-800">该章节已正确归类为缺失章节。</p>
+                            <p className="text-slate-500 mt-1">无需额外进行线上合规抉择或勾选缺陷原因。</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
 
                   return (
                     <div className="space-y-4 flex flex-col justify-between h-full">
@@ -1211,13 +1483,13 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
 
                         {/* Q2: Failure reasons (Conditional) */}
                         {qualityJudgements[ch.id] === 'no' && (() => {
-                          const isMultiSelect = ch.reasons.filter(r => r.isCorrect).length > 1;
+                          const isMultiSelect = ch.id !== 'security_protection' && ch.reasons.filter(r => r.isCorrect).length > 1;
                           return (
                             <div className="space-y-2.5 pt-2 border-t border-slate-200">
                               <div className="flex justify-between items-center">
                                 <p className="text-xs font-bold text-slate-755 flex items-center space-x-1">
                                   <AlertTriangle className="w-3.5 h-3.5 text-yellow-500 animate-pulse" />
-                                  <span>问题2: 选择隐私缺陷（{isMultiSelect ? '多选' : '单选'}）</span>
+                                  <span>问题2: 选择需要修改/优化的原因（{isMultiSelect ? '多选' : '单选'}）</span>
                                 </p>
                               </div>
 
