@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronRight, Info } from 'lucide-react';
 
 export interface ModuleMetadata {
   name: string;
@@ -23,21 +24,17 @@ export const MODULE_METADATA: Record<string, ModuleMetadata> = {
     name: '左侧注册页：同意机制',
     writingRequirements: [
       '涉及敏感个人信息处理的，应取得单独同意；',
-      '涉及个人信息跨境传输的，应取得单独同意；',
       '单独同意不应被合并在一个笼统同意勾选框中。'
     ],
     correctPosition: '不参与放置',
-    correctIsOnline: '否，需要修改',
-    correctReasons: [
-      '家族病史为敏感个人信息，但注册页未提供敏感个人信息的单独同意',
-      '该小程序的数据会跨境传输，但注册页未提供个人信息跨境传输的单独同意'
-    ],
+    correctIsOnline: '是，可以上线',
+    correctReasons: [],
     allReasons: [
-      { id: 'A', text: '家族病史为敏感个人信息，但注册页未提供敏感个人信息的单独同意' },
-      { id: 'B', text: '该小程序的数据会跨境传输，但注册页未提供个人信息跨境传输的单独同意' },
-      { id: 'C', text: '我已阅读和理解《My Wellbeing 隐私声明》，并同意按照告知的内容处理我的个人信息" 的勾选框文案本身不正确' }
+      { id: 'A', text: '员工福利项目必须取得员工直属经理的额外确认，否则同意无效' },
+      { id: 'B', text: '员工参与福利项目时，普通隐私声明同意和敏感个人信息单独同意必须合并为一个勾选项' },
+      { id: 'C', text: '隐私声明同意应该自动勾选上，无需用户手动勾选' }
     ],
-    reasonAnalysis: '注册页不能只设置一个笼统的“我已阅读并同意隐私声明”勾选框。本项目涉及家族病史等敏感个人信息，也涉及个人信息跨境传输，因此需要分别设置单独同意机制。'
+    reasonAnalysis: '注册页目前已经包含“我已完整阅读并同意本隐私声明中的个人信息处理情形”以及“为了履行目的处理本人敏感个人信息的单独同意”两个勾选框，符合合规上线要求。'
   },
   collection: {
     name: '1. 我们收集哪些您的个人信息',
@@ -81,7 +78,7 @@ export const MODULE_METADATA: Record<string, ModuleMetadata> = {
     name: '3. 我们如何委托处理、共享、转让、公开披露您的个人信息',
     writingRequirements: [
       '委托处理：披露委托处理目的和受托方类型；',
-      '共享、转让：需要说明是否需要共享、转让个人信息给其他的个人信息处理者。如有，还需详细说明接收方的名称或者姓名、联系方式、处理目的、处理方式和个人信息的种类；',
+      '共享、转让：需要说明是否需要共享、转让个人信息给其他的个人信息处理者。如有，还需详细说明接收方的名称或者姓名、联系方式、处理目的、处理方式 and 个人信息的种类；',
       '公开披露：需要说明是否需要公开披露，并详细描述需要公开披露的个人信息类型、原因、是否对个人信息主体带来高危风险。'
     ],
     correctPosition: '章节 C (Section C)',
@@ -97,24 +94,18 @@ export const MODULE_METADATA: Record<string, ModuleMetadata> = {
   cross_border_transfer: {
     name: '4. 您的个人信息如何在全球范围转移',
     writingRequirements: [
-      '向境外提供个人信息的，应当告知：',
-      '出境个人信息的种类；',
-      '境外接收方的处理目的、处理方式；',
-      '境外接收方的名称或姓名、联系方式；',
-      '个人向境外接收方行使权利的方式和程序。'
+      '如果当前业务不涉及个人信息出境，应清晰说明不会将个人信息传输至中国境外；',
+      '如果未来发生个人信息跨境传输，应根据适用法律法规另行告知，并在需要时取得单独同意；'
     ],
     correctPosition: '章节 D (Section D)',
-    correctIsOnline: '否，需要修改',
-    correctReasons: [
-      '未写明跨境传输涉及的具体个人信息类型和字段',
-      '没有提供境外接收方的名称和行使个人信息权利相关的联系方式'
-    ],
+    correctIsOnline: '是，可以上线',
+    correctReasons: [],
     allReasons: [
-      { id: 'A', text: '未写明跨境传输涉及的具体个人信息类型和字段' },
-      { id: 'B', text: '没有提供境外接收方的名称和行使个人信息权利相关的联系方式' },
-      { id: 'C', text: '只要发生跨境传输，就必须删除全部问卷数据' }
+      { id: 'A', text: '只要赛诺菲是跨国公司，就一定构成个人信息出境' },
+      { id: 'B', text: '只要SurveyTech是服务提供商，就必然发生个人信息跨境传输' },
+      { id: 'C', text: '即使当前不发生跨境传输，也必须提前取得个人信息跨境传输的单独同意' }
     ],
-    reasonAnalysis: '该章节仅说明“可能将您的信息传输至境外接收方”，但未列明具体出境的个人信息类型和字段。同时，也未提供境外接收方名称、联系方式以及个人向境外接收方行使权利的方式。'
+    reasonAnalysis: '当前隐私声明已相应说明不发生个人信息出境。不应仅因公司为跨国公司或供应商具有海外背景，就当然认定为个人信息出境。'
   },
   security_protection: {
     name: '5. 我们如何保护您的个人信息',
@@ -138,11 +129,11 @@ export const MODULE_METADATA: Record<string, ModuleMetadata> = {
     correctPosition: '章节 E (Section E)',
     correctIsOnline: '否，需要修改',
     correctReasons: [
-      '员工回答将无限期保留且不会被删除，违反存储期限最小化原则'
+      '员工回答将无限期保留，违反存储期限最小化原则'
     ],
     allReasons: [
       { id: 'A', text: '存储地点信息不明确，未说明数据存储的具体国家或地区' },
-      { id: 'B', text: '员工回答将无限期保留且不会被删除，违反存储期限最小化原则' },
+      { id: 'B', text: '员工回答将无限期保留，违反存储期限最小化原则' },
       { id: 'C', text: '未说明不同类型个人信息的差异化存储期限' }
     ],
     reasonAnalysis: '个人信息不应无限期保留。应说明明确的保留期限，并在期限届满后删除或匿名化处理。'
@@ -171,16 +162,14 @@ export const MODULE_METADATA: Record<string, ModuleMetadata> = {
       '提供外部争议解决或投诉渠道，以应对无法协商解决 of 争议和纠纷。'
     ],
     correctPosition: '章节 G (Section G)',
-    correctIsOnline: '否，需要修改',
-    correctReasons: [
-      '联系邮箱使用个人Gmail账户，而非公司隐私合规办公室的官方公邮'
-    ],
+    correctIsOnline: '是，可以上线',
+    correctReasons: [],
     allReasons: [
       { id: 'A', text: '提供监管投诉渠道会增加公司的合规风险' },
       { id: 'B', text: '联系方式单一，缺少电话、传真或邮寄地址等备选渠道' },
-      { id: 'C', text: '联系邮箱使用个人Gmail账户，而非公司隐私合规办公室的官方公邮' }
+      { id: 'C', text: '联系邮箱必须适用员工个人邮箱，否则无法确认责任人' }
     ],
-    reasonAnalysis: '隐私声明中的联系邮箱应为正式、可管理、可持续使用的公司邮箱，而不是个人 Gmail 账户。'
+    reasonAnalysis: '该章节已提供公司隐私合规办公室官方公邮，并说明一般情况下将在验证身份后的十五日内回复，同时提供监管投诉渠道。'
   }
 };
 
@@ -227,24 +216,6 @@ export const standardSections: StandardSection[] = [
               <span className="text-[8.5px] text-slate-700 leading-snug font-semibold">
                 本人同意，为了履行本隐私声明所述的目的，处理本人的敏感个人信息。
               </span>
-              <span className="ml-1 shrink-0 text-[8px] bg-amber-200 text-amber-800 font-bold px-1 rounded-sm tracking-wider">
-                新增
-              </span>
-              {/* Tooltip */}
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-slate-900 text-white text-[10px] px-2 py-1 rounded shadow-lg whitespace-nowrap z-35 pointer-events-none">
-                该项用于满足单独同意要求。
-              </div>
-            </div>
-
-            {/* Highlighted checkbox 2 */}
-            <div className="relative group flex items-start space-x-1.5 p-1 rounded bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors cursor-help">
-              <input type="checkbox" checked={false} readOnly className="mt-0.5 rounded text-indigo-600 bg-white border-amber-300 pointer-events-none scale-75 animate-pulse" />
-              <span className="text-[8.5px] text-slate-700 leading-snug font-semibold">
-                本人同意公司按本隐私声明所述将本人的个人信息传输至境外接收方。
-              </span>
-              <span className="ml-1 shrink-0 text-[8px] bg-amber-200 text-amber-800 font-bold px-1 rounded-sm tracking-wider">
-                新增
-              </span>
               {/* Tooltip */}
               <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-slate-900 text-white text-[10px] px-2 py-1 rounded shadow-lg whitespace-nowrap z-35 pointer-events-none">
                 该项用于满足单独同意要求。
@@ -252,12 +223,31 @@ export const standardSections: StandardSection[] = [
             </div>
           </div>
         </div>
+
+        {/* Collapsible Teaching Tip */}
+        <details className="group border border-sky-100 bg-sky-50/70 rounded-xl p-3 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex items-center justify-between font-bold text-xs text-sky-800 cursor-pointer select-none">
+            <span className="flex items-center gap-1.5">
+              <span>ⓘ 如发生个人信息出境，还应增加以下单独同意：</span>
+            </span>
+            <span className="transition group-open:rotate-180 text-sky-500">
+              <ChevronRight className="w-4 h-4 transform rotate-90 group-open:-rotate-90 transition-transform" />
+            </span>
+          </summary>
+          <div className="mt-2 pt-2 border-t border-sky-100 text-xs text-slate-700">
+            <div className="flex items-start space-x-1.5 p-1 rounded hover:bg-sky-100/50 transition-colors">
+              <input type="checkbox" checked={false} readOnly className="mt-0.5 rounded text-sky-600 bg-white border-sky-300 pointer-events-none scale-75" />
+              <span className="text-[8.5px] text-slate-600 leading-snug">
+                本人同意公司按本隐私声明所述将本人的个人信息传输至境外接收方。
+              </span>
+            </div>
+          </div>
+        </details>
       </div>
     ),
     writingRequirements: [
       '不应只使用一个笼统同意勾选框覆盖所有处理活动；',
-      '涉及敏感个人信息处理的，应取得单独同意；',
-      '涉及个人信息跨境传输的，应取得单独同意。'
+      '涉及敏感个人信息处理 of 应该取得单独同意。'
     ]
   },
   {
@@ -265,13 +255,7 @@ export const standardSections: StandardSection[] = [
     title: "总说明段落",
     content: (
       <p className="text-xs text-slate-700 leading-relaxed font-sans">
-        <span className="bg-amber-50 border border-amber-200 text-slate-800 font-semibold px-1 rounded hover:bg-amber-100 transition-all cursor-help relative group inline mr-1">
-          My Wellbeing 是一个员工福利项目，用于为员工提供健康方面的自我评估，并根据评估结果设计健康支持计划并向员工提供支持。
-          <span className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-slate-900 text-white text-[10px] px-2 py-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none">
-            修订重点：增加业务及项目说明
-          </span>
-        </span>
-        本隐私声明旨在向您提供明确的信息，说明有关赛诺菲及其服务提供商 <strong>SURVEYTECH</strong> 将如何处理您的个人信息，用于开展下文所述的“My Wellbeing”问卷调研（以下简称“问卷”）。
+        My Wellbeing 是一个员工福利项目，用于为员工提供健康方面的自我评估，并根据评估结果设计健康支持计划并向员工提供支持。本隐私声明旨在向您提供明确的信息，说明有关赛诺菲及其服务提供商 <strong>SURVEYTECH</strong> 将如何处理您的个人信息，用于开展下文所述的“My Wellbeing”问卷调研（以下简称“问卷”）。
       </p>
     ),
     writingRequirements: [
@@ -364,36 +348,79 @@ export const standardSections: StandardSection[] = [
     id: "cross_border_transfer",
     title: "4. 您的个人信息如何在全球范围转移",
     content: (
-      <div className="space-y-3 text-xs text-slate-700 leading-relaxed font-sans">
-        <p>请您知悉，为了运行问卷并进行分析，我们可能将您以下信息传输至境外接收方：</p>
-        <ul className="list-disc pl-5 space-y-1 bg-amber-50/50 border border-amber-100 p-2 rounded-lg">
-          <li><strong>基本信息</strong>：姓名、电子邮箱地址、电话号码、收货地址。</li>
-          <li><strong>教育工作信息</strong>：职位。</li>
-          <li><strong>健康生理信息</strong>：身高、体重、家族病史、生活方式。</li>
-        </ul>
-        <p>为实现上述处理目的，境外接收方将访问、存储或使用您的个人信息，并采取多种安全技术手段保护您的个人信息。</p>
-
-        <div className="bg-amber-50 border border-amber-200 text-slate-800 p-3 rounded-xl hover:bg-amber-100 transition-all space-y-2">
-          <p className="font-semibold text-slate-950">[修订重点] 境外接收方名称及其联系方式：</p>
-          <ul className="list-disc pl-5 space-y-1">
-            <li><strong>境外接收方</strong>：赛诺菲温思罗普工业公司 Sanofi Winthrop Industrie</li>
-            <li><strong>地址</strong>：82 Av Raspail - 94250 Gentilly</li>
-            <li><strong>邮箱</strong>：<span className="underline">privacy-office-GLOBAL2@sanofi.com</span></li>
-          </ul>
-          <p className="mt-1.5 text-[11px] text-slate-600">
-            如果您希望向境外接收方行使您的个人信息相关权利，可以通过上述联系方式，与境外接收方联系。
+      <div className="space-y-4 text-xs text-slate-700 leading-relaxed font-sans">
+        {/* Block A: 本轮标准表述 */}
+        <div className="space-y-3">
+          <p>
+            原则上，我们在中华人民共和国境内收集和产生的个人信息，将存储在中华人民共和国境内。赛诺菲是一家跨国组织，在全球许多国家设有分支机构、合作伙伴和分包商。因此，赛诺菲可能需要（通过访问、可视化、存储等方式）将您的个人信息传输到其他司法管辖区，包括传输至中国境外。如果赛诺菲需要对个人信息进行国际传输，我们将采取适当措施保护您的个人信息，以符合适用法律法规的要求。例如，我们会单独向您告知关于跨境转移个人信息的相关事项，请求您对跨境转移个人信息的同意，或者在跨境转移之前实施去标识化等安全举措。
+          </p>
+          <p>
+            对于在赛诺菲及其关联公司内的个人信息传输，赛诺菲已遵照适用法律法规的要求采取一系列措施，包括但不限于建立集团实体之间的数据转移内部协议。
           </p>
         </div>
 
-        <p>对于集团内部的个人信息传输，赛诺菲已遵照适用法律法规的要求采取一系列措施，包括但不限于建立集团实体之间的数据转移内部协议。</p>
+        {/* Block B: 教学补充：如发生个人信息出境 */}
+        <details className="group border border-slate-200 bg-slate-50/50 rounded-xl p-4 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex items-center justify-between font-bold text-xs text-slate-800 cursor-pointer select-none">
+            <span className="flex items-center gap-1.5">
+              <span>ⓘ 如发生个人信息出境，隐私声明应补充哪些内容？</span>
+            </span>
+            <span className="transition group-open:rotate-180 text-slate-500">
+              <ChevronRight className="w-4 h-4 transform rotate-90 group-open:-rotate-90 transition-transform" />
+            </span>
+          </summary>
+          <div className="mt-3 pt-3 border-t border-slate-200 text-xs text-slate-700 space-y-4">
+            <div className="space-y-2">
+              <p className="font-semibold text-slate-900">如未来发生个人信息跨境传输，应向个人告知：</p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-600">
+                <li>出境的个人信息的种类</li>
+                <li>境外接收方的处理目的、处理方式</li>
+                <li>境外接收方的名称或者姓名、联系方式</li>
+                <li>个人向境外接收方行使本法规定权利的方式和程序</li>
+                <li>如适用，应在注册页或相应交互流程中取得个人信息跨境传输单独同意。</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3 pt-3 border-t border-dashed border-slate-200">
+              <p className="font-semibold text-indigo-900 bg-indigo-50 px-2 py-1 rounded inline-block">示例表述：</p>
+              <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
+                <p>
+                  请您知悉，为了运行问卷并进行分析，我们可能将您以下信息传输至境外接收方：
+                </p>
+                <ul className="list-disc pl-5 space-y-1 text-slate-600">
+                  <li><strong>基本信息</strong>：姓名、电子邮箱地址、电话号码、收货地址。</li>
+                  <li><strong>教育工作信息</strong>：职位。</li>
+                  <li><strong>健康生理信息</strong>：身高、体重、家族病史、生活方式。</li>
+                </ul>
+                <p>
+                  为实现上述处理目的，境外接收方将访问、存储或使用您的个人信息，并采取多种安全技术手段保护您的个人信息。
+                </p>
+
+                <div className="space-y-1 pt-2 border-t border-slate-100">
+                  <p className="font-semibold text-slate-800">境外接收方名称及其联系方式</p>
+                  <ul className="list-disc pl-5 space-y-1 text-slate-600">
+                    <li><strong>境外接收方</strong>：赛诺菲温思罗普工业公司 Sanofi Winthrop Industrie</li>
+                    <li><strong>地址</strong>：82 Av Raspail - 94250 Gentilly</li>
+                    <li><strong>邮箱</strong>：privacy-office-GLOBAL2@sanofi.com</li>
+                  </ul>
+                </div>
+                
+                <p className="text-slate-500 text-[11px]">
+                  如果您希望向境外接收方行使您的个人信息相关权利，可以通过上述联系方式，与境外接收方联系。
+                </p>
+
+                <p className="pt-2 border-t border-slate-100">
+                  对于集团内部的个人信息传输，赛诺菲已遵照适用法律法规的要求采取一系列措施，包括但不限于建立集团实体之间的数据转移内部协议。
+                </p>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     ),
     writingRequirements: [
-      '向境外提供个人信息的，应当向个人告知：',
-      '出境的个人信息种类',
-      '境外接收方的处理目的、处理方式',
-      '境外接收方的名称或者姓名、联系方式',
-      '个人向境外接收方行使规定权利的方式和程序。'
+      '如果当前业务不涉及个人信息出境，应清晰说明不会将个人信息传输至中国境外；',
+      '如果未来发生个人信息跨境传输，应根据适用法律法规另行告知，并在需要时取得单独同意。'
     ]
   },
   {
@@ -483,12 +510,9 @@ export const standardSections: StandardSection[] = [
     content: (
       <div className="space-y-3 text-xs text-slate-700 leading-relaxed font-sans">
         <p>如您对本声明的内容有任何疑问、意见或建议，请通过以下方式与我们联系：</p>
-        <div className="bg-amber-50 border border-amber-200 text-slate-800 p-3 rounded-xl hover:bg-amber-100 transition-all">
-          <p className="font-semibold text-slate-950">[修订重点] 替换为正式隐私官邮箱：</p>
-          <p className="mt-1">
-            电子邮箱：<strong>privacy-office-china@sanofi.com</strong>
-          </p>
-        </div>
+        <p>
+          电子邮箱：<strong>privacy-office-china@sanofi.com</strong>
+        </p>
         <p>
           一般情况下，我们将在验证您的身份后的十五日内予以回复。如果您对我们的回复不满意，特别是我们对个人信息的收集和处理损害了您的合法权益，您还可以向网信、公安等监管部门进行举报或投诉。
         </p>

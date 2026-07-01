@@ -83,37 +83,37 @@ export default function ResultPage({
 
     // 2. Judgement & Reasoning Check (exclude security_protection)
     if (!isSecurity) {
-      const correctIsOnline = isRegister ? 'no' :
+      const correctIsOnline = isRegister ? 'yes' :
         id === 'collection' ? 'no' :
         id === 'purpose' ? 'no' :
         id === 'entrust_share_transfer_disclosure' ? 'yes' :
-        id === 'cross_border_transfer' ? 'no' :
+        id === 'cross_border_transfer' ? 'yes' :
         id === 'retention' ? 'no' :
         id === 'rights' ? 'yes' :
-        id === 'contact' ? 'no' : 'yes';
+        id === 'contact' ? 'yes' : 'yes';
 
       const userJudgement = qualityJudgements ? qualityJudgements[id] : '';
       if (userJudgement !== correctIsOnline) {
         hasJudgementError = true;
       }
 
-      const correctReasons = isRegister ? ['A', 'B'] :
+      const correctReasons = isRegister ? [] :
         id === 'collection' ? ['B'] :
         id === 'purpose' ? ['C'] :
         id === 'entrust_share_transfer_disclosure' ? [] :
-        id === 'cross_border_transfer' ? ['A', 'B'] :
+        id === 'cross_border_transfer' ? [] :
         id === 'retention' ? ['B'] :
         id === 'rights' ? [] :
-        id === 'contact' ? ['C'] : [];
+        id === 'contact' ? [] : [];
 
-      const wrongReasons = isRegister ? ['C'] :
+      const wrongReasons = isRegister ? ['A', 'B', 'C'] :
         id === 'collection' ? ['A', 'C'] :
         id === 'purpose' ? ['A', 'B'] :
         id === 'entrust_share_transfer_disclosure' ? ['A', 'B', 'C'] :
-        id === 'cross_border_transfer' ? ['C'] :
+        id === 'cross_border_transfer' ? ['A', 'B', 'C'] :
         id === 'retention' ? ['A', 'C'] :
         id === 'rights' ? ['A', 'B', 'C'] :
-        id === 'contact' ? ['A', 'B'] : [];
+        id === 'contact' ? ['A', 'B', 'C'] : [];
 
       const userSelected = reasonSelections ? (reasonSelections[id] || []) : [];
 
@@ -152,23 +152,23 @@ export default function ResultPage({
       const isRegister = id === 'register_page';
       const userSelected = reasonSelections ? (reasonSelections[id] || []) : [];
       
-      const correctReasons = isRegister ? ['A', 'B'] :
+      const correctReasons = isRegister ? [] :
         id === 'collection' ? ['B'] :
         id === 'purpose' ? ['C'] :
         id === 'entrust_share_transfer_disclosure' ? [] :
-        id === 'cross_border_transfer' ? ['A', 'B'] :
+        id === 'cross_border_transfer' ? [] :
         id === 'retention' ? ['B'] :
         id === 'rights' ? [] :
-        id === 'contact' ? ['C'] : [];
+        id === 'contact' ? [] : [];
 
-      const wrongReasons = isRegister ? ['C'] :
+      const wrongReasons = isRegister ? ['A', 'B', 'C'] :
         id === 'collection' ? ['A', 'C'] :
         id === 'purpose' ? ['A', 'B'] :
         id === 'entrust_share_transfer_disclosure' ? ['A', 'B', 'C'] :
-        id === 'cross_border_transfer' ? ['C'] :
+        id === 'cross_border_transfer' ? ['A', 'B', 'C'] :
         id === 'retention' ? ['A', 'C'] :
         id === 'rights' ? ['A', 'B', 'C'] :
-        id === 'contact' ? ['A', 'B'] : [];
+        id === 'contact' ? ['A', 'B', 'C'] : [];
 
       const hasWrongSelected = userSelected.some((r: string) => wrongReasons.includes(r));
       const anyCorrectSelected = correctReasons.some((r: string) => userSelected.includes(r));
@@ -369,12 +369,12 @@ export default function ResultPage({
                 <div className="space-y-1.5 bg-slate-50/50 p-3 rounded-xl border border-slate-200">
                   <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium">
                     <span>1. 结构识别得分</span>
-                    <span className="text-slate-800 font-bold">{scores.identification} <span className="text-slate-400 font-normal">/ 30</span></span>
+                    <span className="text-slate-800 font-bold">{scores.identification} <span className="text-slate-400 font-normal">/ 40</span></span>
                   </div>
                   <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                     <div 
                       className="bg-indigo-500 h-full rounded-full transition-all duration-1000"
-                      style={{ width: `${(scores.identification / 30) * 100}%` }}
+                      style={{ width: `${(scores.identification / 40) * 100}%` }}
                     />
                   </div>
                 </div>
@@ -383,12 +383,12 @@ export default function ResultPage({
                 <div className="space-y-1.5 bg-slate-50/50 p-3 rounded-xl border border-slate-200">
                   <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium">
                     <span>2. 上线裁决得分</span>
-                    <span className="text-slate-800 font-bold">{scores.quality} <span className="text-slate-400 font-normal">/ 30</span></span>
+                    <span className="text-slate-800 font-bold">{scores.quality} <span className="text-slate-400 font-normal">/ 40</span></span>
                   </div>
                   <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                     <div 
                       className="bg-indigo-500 h-full rounded-full transition-all duration-1000"
-                      style={{ width: `${(scores.quality / 30) * 100}%` }}
+                      style={{ width: `${(scores.quality / 40) * 100}%` }}
                     />
                   </div>
                 </div>
@@ -397,12 +397,12 @@ export default function ResultPage({
                 <div className="space-y-1.5 bg-slate-50/50 p-3 rounded-xl border border-slate-200">
                   <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium">
                     <span>3. 缺陷审查得分</span>
-                    <span className="text-slate-800 font-bold">{scores.reasoning} <span className="text-slate-400 font-normal">/ 40</span></span>
+                    <span className="text-slate-800 font-bold">{scores.reasoning} <span className="text-slate-400 font-normal">/ 20</span></span>
                   </div>
                   <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                     <div 
                       className="bg-purple-650 bg-purple-600 h-full rounded-full transition-all duration-1000"
-                      style={{ width: `${(scores.reasoning / 40) * 100}%` }}
+                      style={{ width: `${(scores.reasoning / 20) * 100}%` }}
                     />
                   </div>
                 </div>
@@ -673,8 +673,13 @@ export default function ResultPage({
                 >
                   {/* Title */}
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                    <h3 className="font-extrabold text-slate-900 text-sm md:text-base">
-                      {sec.title}
+                    <h3 className="font-extrabold text-slate-900 text-sm md:text-base flex items-center flex-wrap gap-2">
+                      <span>{sec.title}</span>
+                      {sec.id === 'register_consent' && (
+                        <span className="inline-flex items-center gap-1 text-xs font-normal text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
+                          ⓘ 如发生个人信息出境
+                        </span>
+                      )}
                     </h3>
                   </div>
 

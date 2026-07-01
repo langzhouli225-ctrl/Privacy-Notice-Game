@@ -25,7 +25,7 @@ import { chaptersList, dropZonesMapping } from '../data/chapters';
 // Core scoring functions required by instructions
 export function calculateIdentificationScore(placements: Record<ChapterId, DropZoneId | ''>): number {
   let score = 0;
-  const weight = 3.75; // 8 * 3.75 = 30
+  const weight = 5.0; // 8 * 5 = 40 points total
   chaptersList.forEach(ch => {
     if (placements[ch.id] === ch.correctDropZone) {
       score += weight;
@@ -40,7 +40,7 @@ export function calculateQualityScore(
   registerJudgement: 'yes' | 'no' | ''
 ): number {
   let score = 0;
-  const weight = 3.75; // 8 items in total, each 3.75 points
+  const weight = 5.0; // 8 items in total, each 5 points = 40 points total
   
   // 1. Chapters (excluding 'security_protection')
   chaptersList.forEach(ch => {
@@ -50,8 +50,8 @@ export function calculateQualityScore(
     }
   });
 
-  // 2. Registration Page (Correct is 'no')
-  if (registerJudgement === 'no') {
+  // 2. Registration Page (Correct is 'yes')
+  if (registerJudgement === 'yes') {
     score += weight;
   }
 
@@ -64,65 +64,29 @@ export function calculateReasoningScore(
   registerReasonSelections: string[]
 ): number {
   let totalScore = 0;
-  const weight = 40 / 6; // 6 items in total, each 6.6667 points
+  const weight = 20 / 3; // 3 items in total, each 6.6667 points = 20 points total
 
-  // 1. Target Chapters with 'no' (excluding 'security_protection')
-  const noChapters = chaptersList.filter(ch => ch.correctIsOnline === 'no' && ch.id !== 'security_protection');
+  // Only the 3 modules correctly judged "否, 需要修改" participate in Reasoning Score
+  const activeModules: ChapterId[] = ['collection', 'purpose', 'retention'];
 
-  noChapters.forEach(ch => {
-    const selected = reasonSelections[ch.id] || [];
+  activeModules.forEach(id => {
+    const ch = chaptersList.find(c => c.id === id);
+    if (!ch) return;
+
+    const selected = reasonSelections[id] || [];
     const correctIds = ch.reasons.filter(r => r.isCorrect).map(r => r.id);
     const wrongIds = ch.reasons.filter(r => !r.isCorrect).map(r => r.id);
 
-    const correct_total = correctIds.length;
-    const wrong_total = wrongIds.length;
-
-    if (correct_total === 0) return; // safety
-
-    if (correct_total === 1) {
-      // Single choice
-      const isCorrectSelected = selected.includes(correctIds[0]);
+    if (correctIds.length === 1) {
+      const correctId = correctIds[0];
+      const isCorrectSelected = selected.includes(correctId);
       const hasWrongSelected = selected.some(sid => wrongIds.includes(sid));
-      if (isCorrectSelected && !hasWrongSelected) {
+
+      if (isCorrectSelected && !hasWrongSelected && selected.length === 1) {
         totalScore += weight;
       }
-    } else {
-      // Multi-choice
-      let correct_selected = 0;
-      let wrong_selected = 0;
-
-      selected.forEach(sid => {
-        if (correctIds.includes(sid)) {
-          correct_selected++;
-        } else if (wrongIds.includes(sid)) {
-          wrong_selected++;
-        }
-      });
-
-      const wrongPenalty = wrong_total > 0 ? (0.5 * wrong_selected / wrong_total) : 0;
-      const itemScore = Math.max(0, (correct_selected / correct_total) - wrongPenalty) * weight;
-      totalScore += itemScore;
     }
   });
-
-  // 2. Registration Page (Correct: A, B. Incorrect: C) -> Multi-choice
-  const correctIds = ['A', 'B'];
-  const wrongIds = ['C'];
-
-  let correct_selected = 0;
-  let wrong_selected = 0;
-
-  registerReasonSelections.forEach(sid => {
-    if (correctIds.includes(sid)) {
-      correct_selected++;
-    } else if (wrongIds.includes(sid)) {
-      wrong_selected++;
-    }
-  });
-
-  const wrongPenalty = 0.5 * wrong_selected / 1.0; // wrong_total is 1 ('C')
-  const itemScore = Math.max(0, (correct_selected / 2.0) - wrongPenalty) * weight;
-  totalScore += itemScore;
 
   return Number(totalScore.toFixed(4));
 }
@@ -504,22 +468,22 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 tracking-wide">
-                  紧急隐私审查任务
+                  「平台隐私政策」审查任务
                 </h3>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <p>
-                  亲爱的 <strong>{userName}</strong> (Privacy Champion)：
+                  亲爱的隐私合规大使<strong>{userName}</strong>：
                 </p>
                 <p>
                   My Wellbeing 小程序即将上线。该项目将用于员工健康自评，并根据评估结果设计健康支持计划。
                 </p>
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2 text-xs">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2 text-sm text-slate-700">
                   <p className="font-semibold text-slate-800">
                     🔍 您的审查任务：
                   </p>
-                  <ol className="list-decimal list-inside space-y-1.5 text-slate-600">
+                  <ol className="list-decimal list-inside space-y-1.5 text-slate-650">
                     <li>
                       <span className="font-semibold">恢复隐私声明结构</span>：将右侧8个写有章节名称的卡片根据其正文段落，拖拽到中间的隐私声明对应占位中，如果段落缺失，请拖至专门的「缺失的关键章节」区域。
                     </li>
@@ -782,7 +746,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
         {/* COLUMN 1: LEFT SIDE Mini App Register Preview (3/12 width) */}
         <div className="lg:col-span-3 flex flex-col space-y-4">
           <div className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center space-x-1.5 border-l-2 border-indigo-500 pl-2">
-            <span>对象预览：小程序注册页</span>
+            <span>小程序注册页审查</span>
           </div>
 
           {/* Smartphone mockup */}
@@ -944,8 +908,8 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
               </div>
 
               {/* Checkboxes Area */}
-              <div className="mt-3 pt-2 border-t border-slate-200 space-y-2">
-                <div className="flex items-start space-x-1.5 p-1 rounded bg-slate-100">
+              <div className="mt-2 pt-1.5 border-t border-slate-200 space-y-1 overflow-y-auto max-h-[110px]">
+                <div className="flex items-start space-x-1 p-1 rounded bg-slate-100">
                   <input 
                     type="checkbox" 
                     checked 
@@ -953,7 +917,18 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                     className="mt-0.5 rounded text-indigo-600 bg-white border-slate-300 pointer-events-none scale-75"
                   />
                   <span className="text-[8.5px] text-slate-600 leading-snug font-medium">
-                    我已阅读和理解《My Wellbeing 隐私声明》，并同意按照告知的内容处理我的个人信息。
+                    本人已完整阅读并同意本隐私声明中的个人信息处理情形。
+                  </span>
+                </div>
+                <div className="flex items-start space-x-1 p-1 rounded bg-slate-100">
+                  <input 
+                    type="checkbox" 
+                    checked 
+                    disabled 
+                    className="mt-0.5 rounded text-indigo-600 bg-white border-slate-300 pointer-events-none scale-75"
+                  />
+                  <span className="text-[8.5px] text-slate-600 leading-snug font-medium">
+                    本人同意，为了履行本隐私声明所述的目的，处理本人的敏感个人信息。
                   </span>
                 </div>
 
@@ -964,7 +939,7 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                   }}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] py-1.5 rounded-lg font-semibold text-center uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] py-1.5 rounded-lg font-semibold text-center uppercase tracking-wider transition-all cursor-pointer shadow-sm mt-1"
                 >
                   {registerAudited ? '✓ 审查完成' : '审查'}
                 </button>
@@ -1037,9 +1012,9 @@ export default function GamePage({ userName, onGameSubmit }: GamePageProps) {
                 </label>
                 <div className="space-y-1.5">
                   {[
-                    { id: 'A', text: 'A. 家族病史为敏感个人信息，但注册页未提供敏感个人信息的单独同意' },
-                    { id: 'B', text: 'B. 该小程序的数据会跨境传输，但注册页未提供个人信息跨境传输的单独同意' },
-                    { id: 'C', text: 'C. 该小程序用于健康评估，但注册页未提供健康数据处理的单独同意' }
+                    { id: 'A', text: 'A. 员工福利项目必须取得员工直属经理的额外确认，否则同意无效' },
+                    { id: 'B', text: 'B. 员工参与福利项目时，普通隐私声明同意和敏感个人信息单独同意必须合并为一个勾选项' },
+                    { id: 'C', text: 'C. 隐私声明同意应该自动勾选上，无需用户手动勾选' }
                   ].map(opt => {
                     const isSelected = registerReasonSelections.includes(opt.id);
                     return (
